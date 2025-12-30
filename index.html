@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Şifrelerin Ardındaki Sürpriz</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #020617, #0f172a, #020617);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* ❄️ KAR */
+    #snow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 🌙 AY */
+    #moon {
+      position: fixed;
+      top: 8%;
+      right: 8%;
+      width: 180px;
+      opacity: .9;
+      animation: moonFloat 6s ease-in-out infinite;
+      z-index: 0;
+    }
+
+    @keyframes moonFloat {
+      0% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-20px)
+      }
+
+      100% {
+        transform: translateY(0)
+      }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      padding: 30px;
+      background: #020617;
+      border-radius: 22px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, .7);
+      position: relative;
+      z-index: 2;
+    }
+
+    .hidden {
+      display: none
+    }
+
+    .counter {
+      text-align: center;
+      font-size: 14px;
+      opacity: .8;
+      margin-bottom: 10px
+    }
+
+    h1 {
+      text-align: center
+    }
+
+    input {
+      width: 75%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      margin-top: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 12px;
+      border: none;
+      background: #22c55e;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn.secondary {
+      background: #38bdf8
+    }
+
+    .video-box video {
+      width: 100%;
+      border-radius: 14px;
+    }
+
+    .modal {
+      margin-top: 10px;
+      padding: 10px;
+      background: #7f1d1d;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    /* 🎅 ALT BANT – 3 SANTA + DAHA BÜYÜK */
+    #bottomBanner {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100vw;
+      height: 300px;
+      z-index: 9999;
+      pointer-events: none;
+      overflow: hidden;
+      background: linear-gradient(180deg,
+          rgba(2, 6, 23, 0),
+          rgba(2, 6, 23, .95));
+    }
+
+    #bottomBanner .track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 160px;
+      width: max-content;
+      animation: santaSlide 10s linear infinite;
+    }
+
+    #bottomBanner img {
+      height: 280px;
+      /* 🔥 biraz daha büyük */
+      margin-bottom: 6px;
+    }
+
+    @keyframes santaSlide {
+      0% {
+        transform: translateX(-120%);
+      }
+
+      100% {
+        transform: translateX(120%);
+      }
+    }
+
+    /* mobil */
+    @media (max-width:600px) {
+      #bottomBanner {
+        height: 220px;
+      }
+
+      #bottomBanner img {
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="snow"></canvas>
+  <img src="images/moon.png" id="moon">
+
+  <div class="container">
+
+    <div id="countdownScreen">
+      <h1>🌀 Şifrelerin Ardındaki Sürpriz</h1>
+      <h2 id="countdown" style="text-align:center;font-size:60px">5</h2>
+    </div>
+
+    <div id="intro" class="hidden">
+      <h1>Yolculuğa Hazır mısın?</h1>
+      <div class="video-box">
+        <video controls playsinline>
+          <source src="videos/intro.mp4">
+        </video>
+      </div>
+      <button class="btn" onclick="showGuide()">Oyuna Başla</button>
+    </div>
+
+    <div id="guide" class="hidden">
+      <h1>📜 Oyun Kılavuzu</h1>
+      <p>
+        • 10 soru<br>
+        • 3, 6, 9 sonrası video + şifre<br>
+        • İpucu anında gösterilir<br>
+        • Finalde şifre yok
+      </p>
+      <button class="btn" onclick="startGame()">Hazırım</button>
+    </div>
+
+    <div id="game" class="hidden">
+      <div class="counter" id="questionCounter"></div>
+      <h1 id="question"></h1>
+      <input id="answer" placeholder="Cevabını yaz">
+      <button class="btn" onclick="submit()">Cevapla</button>
+      <button class="btn secondary" onclick="hint()">İpucu Al</button>
+      <div id="hintBox" class="modal hidden"></div>
+      <div id="wrong" class="modal hidden">GÜZEL OLDUĞUN KADAR UNUTKANSIN 😌</div>
+    </div>
+
+    <div id="videoGate" class="hidden">
+      <h1>🎥 Devam Etmeden Önce</h1>
+      <div class="video-box">
+        <video controls playsinline>
+          <source src="videos/step.mp4">
+        </video>
+      </div>
+      <button class="btn" onclick="goPassword()">Devam</button>
+    </div>
+
+    <div id="passwordArea" class="hidden">
+      <div class="counter" id="passwordCounter"></div>
+      <h1>🔐 Şifre</h1>
+      <input id="passwordInput">
+      <button class="btn" onclick="checkPassword()">Onayla</button>
+    </div>
+
+    <div id="final" class="hidden">
+      <h1>❤️ Tebrikler</h1>
+      <div class="video-box">
+        <video controls playsinline>
+          <source src="videos/final.mp4">
+        </video>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 🎅 ALT BANT -->
+  <div id="bottomBanner">
+    <div class="track">
+      <img src="images/santa.png">
+      <img src="images/santa.png">
+      <img src="images/santa.png">
+    </div>
+  </div>
+
+  <script>
+    /* ❄️ KAR */
+    const canvas = document.getElementById("snow");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = innerWidth * dpr;
+      canvas.height = innerHeight * dpr;
+      canvas.style.width = innerWidth + "px";
+      canvas.style.height = innerHeight + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize(); addEventListener("resize", resize);
+
+    const flakes = [];
+    for (let i = 0; i < 140; i++) {
+      flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 3 + 1, d: Math.random() + 1 });
+    }
+    function snow() {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      flakes.forEach(f => { ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2) });
+      ctx.fill();
+      flakes.forEach(f => { f.y += f.d; if (f.y > innerHeight) { f.y = 0; f.x = Math.random() * innerWidth } });
+      requestAnimationFrame(snow);
+    }
+    snow();
+
+    /* GERİ SAYIM */
+    let t = 5;
+    const cd = setInterval(() => {
+      countdown.innerText = t--;
+      if (t < 0) {
+        clearInterval(cd);
+        countdownScreen.classList.add("hidden");
+        intro.classList.remove("hidden");
+      }
+    }, 1000);
+
+    /* SORULAR  */
+    const questions = [
+      { q: "İLK TANIŞTIĞIMIZ YIL ?", c: "2016", h: "Herşeyi Düşün..." },
+      { q: "PANDEMİDEN SONRA YEDİĞİMİZ İLK TATLI ?", c: "ISLAK KEK", h: "YAĞMUR ! " },
+      { q: "İLK ÇİÇEK TEK VAZGEÇİŞ!? GÜN.AY.YIL", c: "08.08.2020", h: "Göz Yaşı / Hepsini dene... iyi düşün 37 VE SONRASI ! " },
+      { q: "İKİ RENK VAR; GECEYLE GÜNDÜZ DEĞİL AYNI ÇİZGİLERDE YÜRÜRLER AMA YÖNLERİ HEP TERS. VURULAN KENARA ÇEKİLİR, SABIRLA SIRASINI SAYAR 3 SEVİLMEZ 4 KATINA DÜNYAYI YAKARSIN", c: "TAVLA", h: "1,2,3,4,5,6" },
+      { q: "", c: "EV", h: "Dört duvar" },
+      { q: "En sevdiğimiz yemek?", c: "MAKARNA", h: "İtalyan" },
+      { q: "İlk izlediğimiz film türü?", c: "KOMEDI", h: "Gülmek" },
+      { q: "En çok kullandığımız kelime?", c: "BOSVER", h: "Takma" },
+      { q: "Gideceğimiz yerin adı?", c: "CALAMARI", h: "Deniz" },
+      { q: "Bu oyunun ödülü kim?", c: "BEN", h: "Şu an okuyan" }
+    ];
+    const passwords = ["DOGRUYOLDASIN", "CALAMARI", "SON"];
+    let i = 0, p = 0;
+
+    function showGuide() { intro.classList.add("hidden"); guide.classList.remove("hidden") }
+    function startGame() { guide.classList.add("hidden"); game.classList.remove("hidden"); load() }
+
+    function load() {
+      questionCounter.innerText = `Soru ${i + 1} / 10`;
+      question.innerText = questions[i].q;
+      answer.value = "";
+      wrong.classList.add("hidden");
+      hintBox.classList.add("hidden");
+    }
+
+    function submit() {
+      if (answer.value.trim().toUpperCase() !== questions[i].c) {
+        wrong.classList.remove("hidden"); return;
+      }
+      i++;
+      if (i === 10) { game.classList.add("hidden"); final.classList.remove("hidden"); return; }
+      if (i === 3 || i === 6 || i === 9) {
+        game.classList.add("hidden");
+        videoGate.classList.remove("hidden");
+      } else load();
+    }
+
+    function goPassword() {
+      videoGate.classList.add("hidden");
+      passwordCounter.innerText = `Şifre ${p + 1} / 3`;
+      passwordArea.classList.remove("hidden");
+    }
+
+    function checkPassword() {
+      if (passwordInput.value.toUpperCase() === passwords[p]) {
+        p++; passwordInput.value = "";
+        passwordArea.classList.add("hidden");
+        game.classList.remove("hidden");
+        load();
+      } else alert("Şifre yanlış");
+    }
+
+    /* 💡 İPUCU – ANINDA */
+    function hint() {
+      hintBox.classList.remove("hidden");
+      hintBox.innerText = questions[i].h;
+    }
+  </script>
+
+</body>
+
+</html>
